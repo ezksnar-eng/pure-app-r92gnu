@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff1f7">
+<title>فيرون</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800&family=Tajawal:wght@700;800&family=Noto+Naskh+Arabic:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--rose:#ff3d8b;--deep:#a80f5c;--blush:#ffe3ef;--paper:#fff7fb;--ink:#35091f;--mute:#9a6880;--grad:linear-gradient(145deg,#ff77b0,#f0166f);
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--tr-font:Cairo}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#12040b;color:var(--ink);overscroll-behavior:none;
+  font-family:Cairo,system-ui,"Segoe UI",Tahoma,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden}
+button{font:inherit;font-weight:800;border:0;background:none;color:inherit;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+button:active{transform:scale(.94)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:center}
+
+#home{position:absolute;inset:0;z-index:10;background:radial-gradient(circle at 50% 38%,#fff 0,var(--paper) 35%,#ffd3e6 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--st) + 24px) 20px calc(var(--sb) + 20px);overflow-y:auto;gap:18px}
+#home h1{font-size:46px;font-weight:800;color:var(--deep);line-height:1.2;text-align:center}
+#home p{color:var(--mute);font-weight:600;text-align:center}
+#startBtn{width:172px;height:172px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none;
+  box-shadow:0 0 0 14px rgba(255,61,139,.16),0 0 0 30px rgba(255,61,139,.08),0 22px 45px rgba(240,22,111,.4);animation:breathe 2.4s ease-in-out infinite}
+#startBtn svg{width:76px;height:76px;stroke-width:1.6}
+@keyframes breathe{50%{transform:scale(1.045)}}
+#startHint{font-size:19px;color:var(--ink);font-weight:800;margin-top:44px;text-align:center}
+.homeCards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:460px}
+.homeCards button{background:#fff;border-radius:22px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--deep);box-shadow:0 8px 22px rgba(168,15,92,.12)}
+.center{display:flex;flex-direction:column;align-items:center}
+
+#live{position:absolute;inset:0;pointer-events:none}
+#live>*{pointer-events:auto}
+#overlay{position:absolute;inset:0;z-index:3;pointer-events:none!important;overflow:hidden}
+.ar{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;direction:rtl;font-family:var(--tr-font),Cairo,sans-serif;font-weight:800;
+  line-height:1.45;border-radius:10px;padding:2px 8px;overflow-wrap:anywhere;box-shadow:0 3px 14px rgba(0,0,0,.4);animation:pop .16s ease-out}
+@keyframes pop{from{opacity:.2}}
+#top{position:absolute;z-index:5;top:calc(var(--st) + 10px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none!important}
+.pill{pointer-events:auto;background:rgba(255,247,251,.94);border-radius:99px;padding:7px 14px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;white-space:nowrap}
+#dot{width:10px;height:10px;border-radius:50%;background:#f59e0b}
+#status[data-s="run"] #dot{background:#16a34a}#status[data-s="read"] #dot{background:#0284c7}
+#status[data-s="done"] #dot{background:var(--rose)}#status[data-s="err"] #dot{background:#be123c}
+#meta{direction:ltr;color:var(--deep)}
+#side{position:absolute;z-index:5;left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+#side button,.round{width:46px;height:46px;border-radius:50%;background:rgba(255,247,251,.94);color:var(--deep);display:grid;place-items:center;font-size:15px}
+#side button.on,#dock button.on{background:var(--grad);color:#fff}
+#dock{position:absolute;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 10px);width:calc(100% - 20px);max-width:480px;height:76px;
+  background:rgba(255,247,251,.96);border-radius:38px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;padding:0 6px}
+#dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--deep);width:58px;height:58px;border-radius:22px}
+#dock #camBtn{width:72px;height:72px;border-radius:50%;background:var(--grad);color:#fff;border:5px solid #fff;margin-top:-34px;box-shadow:0 8px 22px rgba(240,22,111,.45)}
+#camBtn svg{width:30px;height:30px}
+#subs{position:absolute;z-index:4;left:10px;right:10px;max-width:900px;margin:0 auto;bottom:calc(var(--sb) + 98px);background:rgba(24,4,14,.86);color:#fff;border-radius:22px;
+  padding:10px 14px;text-align:center;border-bottom:4px solid var(--rose)}
+#subs.up{bottom:auto;top:calc(var(--st) + 62px)}
+#arabic{font-family:var(--tr-font),Cairo,sans-serif;font-weight:800;line-height:1.6;max-height:28vh;overflow-y:auto;overflow-wrap:anywhere}
+#english{font-size:13px;color:#ffb3d1;max-height:42px;overflow:hidden}
+
+#frame{position:absolute;z-index:2;border:2px dashed #ff77b0;border-radius:14px;touch-action:none;cursor:move}
+.handle{position:absolute;width:46px;height:46px;touch-action:none}
+.handle::after{content:"";position:absolute;inset:12px;border:5px solid var(--rose)}
+.handle[data-h="tl"]{top:-15px;left:-15px}.handle[data-h="tl"]::after{border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.handle[data-h="tr"]{top:-15px;right:-15px}.handle[data-h="tr"]::after{border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.handle[data-h="bl"]{bottom:-15px;left:-15px}.handle[data-h="bl"]::after{border-right:0;border-top:0;border-radius:0 0 0 10px}
+.handle[data-h="br"]{bottom:-15px;right:-15px}.handle[data-h="br"]::after{border-left:0;border-top:0;border-radius:0 0 10px 0}
+#frame.locked{pointer-events:none;border-color:rgba(255,119,176,.45)}#frame.locked .handle{display:none}
+body.clean #top,body.clean #side,body.clean #dock,body.clean #frame{display:none}
+body.clean #subs{bottom:calc(var(--sb) + 10px)}body.clean #subs.up{bottom:auto;top:calc(var(--st) + 10px)}
+#restore{position:absolute;z-index:7;top:calc(var(--st) + 10px);left:10px;opacity:.55;display:none}
+body.clean #restore{display:grid}
+
+.sheet{position:absolute;z-index:12;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:84%;display:flex;flex-direction:column;background:var(--paper);
+  border-radius:30px 30px 0 0;box-shadow:0 -12px 50px rgba(30,0,15,.45);animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 8px;font-size:19px;font-weight:800;color:var(--deep)}
+.sheetBody{overflow-y:auto;padding:4px 20px calc(var(--sb) + 20px);touch-action:pan-y}
+.field{display:grid;grid-template-columns:100px 1fr 46px;align-items:center;gap:8px;margin-bottom:9px;font-size:13px;font-weight:800}
+.field select{grid-column:2/4;font:inherit;font-size:14px;width:100%;min-height:44px;border-radius:14px;border:1.5px solid #ffb3d1;background:#fff;color:var(--ink);padding:0 10px}
+.field output{direction:ltr;text-align:left;color:var(--mute)}
+input[type=range]{width:100%;height:34px;accent-color:var(--rose);direction:ltr}
+.switch{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800;min-height:44px}
+.switch input{width:24px;height:24px;accent-color:var(--rose)}
+.wide{width:100%;min-height:46px;border-radius:16px;background:var(--blush);color:var(--deep);margin-top:8px}
+#preview{display:block;width:100%;margin-top:10px;border-radius:14px;border:2px solid var(--blush)}
+.item{background:#fff;border-radius:18px;padding:10px 14px;margin-bottom:8px;box-shadow:0 4px 14px rgba(168,15,92,.08);-webkit-user-select:text;user-select:text}
+.item b{display:block;font-size:17px}.item span{display:block;font-size:13px;color:var(--mute);text-align:left;direction:ltr;unicode-bidi:plaintext}
+.item small{color:var(--rose);direction:ltr;display:block}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.actions .wide{margin:0}
+.empty{text-align:center;color:var(--mute);padding:30px 0}
+#notice{position:absolute;z-index:11;left:20px;right:20px;top:34%;max-width:420px;margin:0 auto;background:var(--paper);border:2px solid var(--rose);border-radius:24px;padding:18px;text-align:center;font-weight:600;line-height:1.9}
+#toast{position:absolute;z-index:20;left:50%;top:22%;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:99px;padding:9px 18px;font-size:13px;font-weight:800;white-space:nowrap;pointer-events:none}
+#keepAudio,#keepVideo{position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none;bottom:0;left:0}
+@media (orientation:landscape) and (max-height:560px){
+  #home{display:grid;grid-template-columns:auto minmax(0,380px);grid-template-areas:"cam title" "cam cards";justify-content:center;align-content:center;align-items:center;gap:18px 64px}
+  #home header{grid-area:title}#home .center{grid-area:cam;padding-top:20px}.homeCards{grid-area:cards}
+  #home h1{font-size:38px}#startBtn{width:132px;height:132px}#startBtn svg{width:56px;height:56px}#startHint{margin-top:38px}
+  #dock{height:62px}#dock button{height:48px}#dock #camBtn{width:60px;height:60px;margin-top:-18px}
+  #subs{bottom:calc(var(--sb) + 80px)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <video id="video" autoplay muted playsinline webkit-playsinline disablepictureinpicture></video>
+
+  <div id="live" hidden>
+    <div id="frame"><span class="handle" data-h="tl"></span><span class="handle" data-h="tr"></span><span class="handle" data-h="bl"></span><span class="handle" data-h="br"></span></div>
+    <div id="overlay"></div>
+    <div id="top">
+      <div id="status" class="pill" data-s="warn" role="status"><span id="dot"></span><span id="statusText">جاري التشغيل</span></div>
+      <div id="meta" class="pill"><span id="battery"></span><span id="timer">00:00</span></div>
+    </div>
+    <div id="side">
+      <button id="lockBtn" aria-label="قفل الإطار"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+      <button id="speakBtn" aria-label="قراءة صوتية"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <button id="biggerBtn" aria-label="تكبير الخط">ض+</button>
+      <button id="smallerBtn" aria-label="تصغير الخط">ض−</button>
+      <button id="hideBtn" aria-label="إخفاء القوائم"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <section id="subs" hidden><div id="arabic">وجّه الكاميرا نحو النص</div><div id="english" dir="auto" hidden></div></section>
+    <nav id="dock">
+      <button id="modeBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15h10"/></svg><span>على الصورة</span></button>
+      <button id="freezeBtn"><svg viewBox="0 0 24 24"><path d="M12 2v20M4 7l16 10M20 7L4 17"/></svg><span>تجميد</span></button>
+      <button id="camBtn" aria-label="إيقاف البث"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+      <button id="historyBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>السجل</span></button>
+      <button id="settingsBtn"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>ضبط</span></button>
+    </nav>
+    <button id="restore" class="round" aria-label="إظهار القوائم"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+
+  <main id="home">
+    <header><h1>فيرون</h1><p>وجّه الكاميرا، واقرأ لعبتك بالعربي</p></header>
+    <div class="center">
+      <button id="startBtn" aria-label="بدء البث"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="4"/></svg></button>
+      <div id="startHint">اضغط الكاميرا لبدء البث</div>
+    </div>
+    <div class="homeCards">
+      <button id="homeLang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="langName">الإنجليزية</span></button>
+      <button id="homeHistory"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>السجل</span></button>
+      <button id="homeSettings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>الإعدادات</span></button>
+    </div>
+  </main>
+
+  <section id="settings" class="sheet" hidden>
+    <div class="sheetHead"><span>الإعدادات</span><button class="round" data-close aria-label="إغلاق">✕</button></div>
+    <div class="sheetBody">
+      <label class="field"><span>لغة اللعبة</span><select id="lang"></select></label>
+      <label class="field"><span>منطقة القراءة</span><select id="region"><option value="box">داخل الإطار (أسرع وأدق)</option><option value="full">الشاشة كاملة</option></select></label>
+      <label class="field"><span>السرعة</span><select id="speed"><option value="400">فورية</option><option value="1200">متوازنة</option><option value="2000">موفرة للبطارية</option></select></label>
+      <label class="field"><span>نوع الخط</span><select id="family"><option value="Cairo">القاهرة</option><option value="Tajawal">تجوال</option><option value="Noto Naskh Arabic">نسخ</option></select></label>
+      <label class="field"><span>حجم الخط</span><input id="font" type="range" min="16" max="48" step="2"><output id="fontOut"></output></label>
+      <label class="field"><span>خلفية الترجمة</span><input id="opacity" type="range" min="50" max="100" step="5"><output id="opacityOut"></output></label>
+      <label class="field"><span>تكبير الكاميرا</span><input id="zoom" type="range" min="1" max="4" step="0.1"><output id="zoomOut"></output></label>
+      <label class="field"><span>السطوع</span><input id="bright" type="range" min="50" max="180" step="5"><output id="brightOut"></output></label>
+      <label class="field"><span>التباين</span><input id="contrast" type="range" min="50" max="250" step="5"><output id="contrastOut"></output></label>
+      <label class="field"><span>معالجة النص</span><select id="proc"><option value="auto">عتبة تلقائية</option><option value="white">نص أبيض فوق المشهد</option><option value="gray">رمادي فقط</option></select></label>
+      <label class="field" id="thrRow"><span>العتبة</span><input id="thr" type="range" min="100" max="245" step="5"><output id="thrOut"></output></label>
+      <label class="switch"><span>إظهار النص الأصلي بالشريط</span><input id="showEn" type="checkbox"></label>
+      <label class="switch"><span>الشريط في أعلى الشاشة</span><input id="subsUp" type="checkbox"></label>
+      <label class="switch"><span>بدء البث تلقائياً عند الفتح</span><input id="autoStart" type="checkbox"></label>
+      <button id="previewBtn" class="wide">معاينة ما يقرؤه المحرك</button>
+      <button id="resetBtn" class="wide">إعادة ضبط الإطار</button>
+      <canvas id="preview" hidden></canvas>
+    </div>
+  </section>
+
+  <section id="history" class="sheet" hidden>
+    <div class="sheetHead"><span>سجل الترجمة</span><button class="round" data-close aria-label="إغلاق">✕</button></div>
+    <div class="sheetBody">
+      <div class="actions"><button id="copyBtn" class="wide">نسخ</button><button id="shareBtn" class="wide">مشاركة</button><button id="clearBtn" class="wide">مسح</button></div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <div id="notice" hidden></div>
+  <div id="toast" hidden></div>
+</div>
+<audio id="keepAudio" loop playsinline preload="auto"></audio>
+<video id="keepVideo" muted loop playsinline></video>
+<script>
+'use strict';
+(() => {
+  const CFG = {
+    retry: 2000, recycleEvery: 100, similarity: 0.8, ocrTimeout: 20000, workerTimeout: 90000, translateTimeout: 3000, minConfidence: 50,
+    tesseractUrls: ['https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', 'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js']
+  };
+  const LANGS = [
+    ['eng', 'en', 'الإنجليزية'],
+    ['eng+fra+spa+deu+ita+por', 'auto', 'لغات أوروبية مختلطة (أبطأ)'],
+    ['jpn', 'ja', 'اليابانية'],
+    ['kor', 'ko', 'الكورية'],
+    ['chi_sim', 'zh-CN', 'الصينية المبسطة'],
+    ['chi_tra', 'zh-TW', 'الصينية التقليدية'],
+    ['fra', 'fr', 'الفرنسية'],
+    ['spa', 'es', 'الإسبانية'],
+    ['deu', 'de', 'الألمانية'],
+    ['ita', 'it', 'الإيطالية'],
+    ['por', 'pt', 'البرتغالية'],
+    ['rus', 'ru', 'الروسية'],
+    ['tur', 'tr', 'التركية'],
+    ['pol', 'pl', 'البولندية'],
+    ['nld', 'nl', 'الهولندية'],
+    ['swe', 'sv', 'السويدية'],
+    ['nor', 'no', 'النرويجية'],
+    ['dan', 'da', 'الدنماركية'],
+    ['fin', 'fi', 'الفنلندية'],
+    ['ces', 'cs', 'التشيكية'],
+    ['hun', 'hu', 'المجرية'],
+    ['ron', 'ro', 'الرومانية'],
+    ['ell', 'el', 'اليونانية'],
+    ['ukr', 'uk', 'الأوكرانية'],
+    ['bul', 'bg', 'البلغارية'],
+    ['srp', 'sr', 'الصربية'],
+    ['hrv', 'hr', 'الكرواتية'],
+    ['slk', 'sk', 'السلوفاكية'],
+    ['ind', 'id', 'الإندونيسية'],
+    ['msa', 'ms', 'الملايوية'],
+    ['vie', 'vi', 'الفيتنامية'],
+    ['tha', 'th', 'التايلندية'],
+    ['hin', 'hi', 'الهندية'],
+    ['ben', 'bn', 'البنغالية'],
+    ['tam', 'ta', 'التاميلية'],
+    ['urd', 'ur', 'الأردية'],
+    ['fas', 'fa', 'الفارسية'],
+    ['heb', 'iw', 'العبرية']
+  ];
+  const $ = id => document.getElementById(id);
+  const app = $('app'), video = $('video'), frame = $('frame'), overlay = $('overlay'), preview = $('preview');
+  const keepAudio = $('keepAudio'), keepVideo = $('keepVideo');
+  const work = document.createElement('canvas');
+  const BOX = { x: .15, y: .3, w: .72, h: .3 };
+  const defaults = { box: BOX, locked: false, lang: 'eng', region: 'box', speed: 400, family: 'Cairo', font: 24, opacity: 90, zoom: 1,
+    bright: 100, contrast: 130, proc: 'auto', thr: 185, showEn: false, subsUp: false, autoStart: false, view: 'image', speak: false };
+  const read = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) || f; } catch (e) { return f; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const S = { ...defaults, ...read('firon.settings', {}) };
+  if (!LANGS.some(l => l[0] === S.lang)) S.lang = 'eng';
+  let log = read('firon.history', []);
+  const save = () => write('firon.settings', S);
+
+  let running = false, frozen = false, stream = null, cameraBusy = false, cameraTimer = 0, digitalZoom = 1, nativeZoom = false;
+  let worker = null, workerLang = '', workerPsm = '', workerPromise = null, scriptPromise = null, scanCount = 0;
+  let loopGen = 0, loopTimer = 0, scanning = false, lastTickAt = Date.now();
+  let lastKey = '', emptyReads = 0, trSeq = 0, retryAt = 0, shown = [], wakeLock = null, wakeBusy = false;
+  let lastVideoTime = -1, videoStallSince = 0, mutedSince = 0, toastTimer = 0, startedAt = 0;
+  const cache = new Map();
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const active = () => running && !frozen && document.visibilityState === 'visible';
+
+  function withTimeout(promise, ms, label) {
+    let t;
+    return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label + ' timeout')), ms); })]).finally(() => clearTimeout(t));
+  }
+  function setStatus(state, text) { $('status').dataset.s = state; $('statusText').textContent = text; }
+  function toast(msg) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2200); }
+  function notice(msg) { $('notice').textContent = msg || ''; $('notice').hidden = !msg; }
+
+  /* ───── منع النوم ───── */
+  async function requestWakeLock() {
+    if (!running || !('wakeLock' in navigator) || document.visibilityState !== 'visible' || wakeBusy || (wakeLock && !wakeLock.released)) return;
+    wakeBusy = true;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      if (!running) lock.release();
+      else { wakeLock = lock; lock.addEventListener('release', () => { wakeLock = null; setTimeout(requestWakeLock, 1000); }); }
+    } catch (e) { wakeLock = null; }
+    wakeBusy = false;
+  }
+  function silentWavUrl(seconds = 10, rate = 8000) {
+    const n = seconds * rate, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i += 2) v.setInt16(44 + i * 2, 1, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  const keepCanvas = document.createElement('canvas'); keepCanvas.width = keepCanvas.height = 16;
+  let keepFlip = false;
+  function paintKeepCanvas() { const c = keepCanvas.getContext('2d'); keepFlip = !keepFlip; c.fillStyle = keepFlip ? '#000' : '#010101'; c.fillRect(0, 0, 16, 16); }
+  function playMedia() {
+    if (!running) return;
+    for (const el of [keepAudio, keepVideo]) if (el.paused && (el.src || el.srcObject)) el.play().catch(() => {});
+    if (!frozen && video.srcObject && video.paused) video.play().catch(() => {});
+  }
+
+  /* ───── الكاميرا ───── */
+  function stopCamera() {
+    if (!stream) return;
+    stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+    stream = null; video.srcObject = null;
+  }
+  function scheduleCamera(ms = CFG.retry) { clearTimeout(cameraTimer); cameraTimer = setTimeout(startCamera, ms); }
+  async function startCamera() {
+    if (!running || cameraBusy || document.visibilityState !== 'visible') return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('err', 'الكاميرا غير متاحة'); notice('الكاميرا تحتاج رابط HTTPS أو تطبيق APK يمنحها الإذن.'); return;
+    }
+    cameraBusy = true; stopCamera(); setStatus('warn', 'فتح الكاميرا');
+    try {
+      let s;
+      try {
+        s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 24, max: 30 } } });
+      } catch (e) {
+        if (e.name === 'NotAllowedError' || e.name === 'SecurityError') throw e;
+        s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+      }
+      if (!running) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s; video.srcObject = s;
+      const track = s.getVideoTracks()[0];
+      track.onended = () => scheduleCamera();
+      await video.play().catch(() => {});
+      lastVideoTime = -1; videoStallSince = 0; mutedSince = 0; setFrozen(false);
+      setupZoom(track); notice(''); setStatus('run', 'البث يعمل'); startLoop(400);
+    } catch (e) {
+      const denied = e.name === 'NotAllowedError' || e.name === 'SecurityError';
+      setStatus('err', denied ? 'اسمح بالكاميرا' : 'خطأ بالكاميرا');
+      notice(denied ? 'اسمح للتطبيق باستخدام الكاميرا، ثم المس هذه الرسالة.' : 'تعذر فتح الكاميرا، تجري إعادة المحاولة تلقائياً.');
+      scheduleCamera(denied ? 4000 : CFG.retry);
+    } finally { cameraBusy = false; }
+  }
+  function setupZoom(track) {
+    const caps = track.getCapabilities ? track.getCapabilities() : {}, input = $('zoom');
+    nativeZoom = !!(caps.zoom && caps.zoom.max > caps.zoom.min);
+    input.min = nativeZoom ? caps.zoom.min : 1;
+    input.max = nativeZoom ? Math.min(caps.zoom.max, caps.zoom.min * 8) : 4;
+    input.value = clamp(S.zoom, +input.min, +input.max);
+    applyZoom();
+  }
+  function applyDigital(z) { digitalZoom = z; video.style.transform = 'scale(' + z + ')'; }
+  function applyZoom() {
+    const z = +$('zoom').value; S.zoom = z; $('zoomOut').textContent = z.toFixed(1) + 'x';
+    const track = stream && stream.getVideoTracks()[0];
+    if (nativeZoom && track) {
+      applyDigital(1);
+      track.applyConstraints({ advanced: [{ zoom: z }] }).catch(() => { nativeZoom = false; applyDigital(clamp(z, 1, 4)); });
+    } else applyDigital(Math.max(1, z));
+    clearResults();
+  }
+
+  /* ───── الإطار ───── */
+  function drawBox() { const b = S.box; Object.assign(frame.style, { left: b.x * 100 + '%', top: b.y * 100 + '%', width: b.w * 100 + '%', height: b.h * 100 + '%' }); }
+  let drag = null;
+  frame.addEventListener('pointerdown', e => {
+    if (S.locked || drag) return;
+    e.preventDefault(); clearResults();
+    drag = { id: e.pointerId, h: e.target.dataset.h || '', x: e.clientX, y: e.clientY, box: { ...S.box } };
+    try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const W = app.clientWidth, H = app.clientHeight, dx = (e.clientX - drag.x) / W, dy = (e.clientY - drag.y) / H, o = drag.box;
+    const minW = Math.min(.9, 90 / W), minH = Math.min(.9, 40 / H);
+    if (!drag.h) S.box = { x: clamp(o.x + dx, 0, 1 - o.w), y: clamp(o.y + dy, 0, 1 - o.h), w: o.w, h: o.h };
+    else {
+      let l = o.x, t = o.y, r = o.x + o.w, b = o.y + o.h;
+      if (drag.h.includes('l')) l = clamp(l + dx, 0, r - minW); else r = clamp(r + dx, l + minW, 1);
+      if (drag.h.includes('t')) t = clamp(t + dy, 0, b - minH); else b = clamp(b + dy, t + minH, 1);
+      S.box = { x: l, y: t, w: r - l, h: b - t };
+    }
+    drawBox();
+  });
+  function endDrag(e) { if (drag && e.pointerId === drag.id) { drag = null; lastKey = ''; save(); } }
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => frame.addEventListener(n, endDrag));
+
+  /* ───── قص ومعالجة الصورة ───── */
+  function otsu(hist, total) {
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sumB = 0, wB = 0, best = 0, th = 127;
+    for (let i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue;
+      const wF = total - wB; if (!wF) break;
+      sumB += i * hist[i];
+      const diff = sumB / wB - (sum - sumB) / wF, between = wB * wF * diff * diff;
+      if (between > best) { best = between; th = i; }
+    }
+    return th;
+  }
+  function grabFrame() {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh || video.readyState < 2) return null;
+    const W = app.clientWidth, H = app.clientHeight, full = S.region === 'full';
+    const box = full ? { x: 0, y: 0, w: 1, h: 1 } : S.box;
+    const s = Math.max(W / vw, H / vh) * digitalZoom, offX = (W - vw * s) / 2, offY = (H - vh * s) / 2;
+    const sx = clamp((box.x * W - offX) / s, 0, vw - 1), sy = clamp((box.y * H - offY) / s, 0, vh - 1);
+    const sw = Math.min(box.w * W / s, vw - sx), sh = Math.min(box.h * H / s, vh - sy);
+    if (sw < 20 || sh < 10) return null;
+    const long = Math.max(sw, sh);
+    let scale = full ? clamp(long, 1000, 1400) / long : clamp(sw, 640, 1100) / sw;
+    if (!full && sh * scale > 800) scale = 800 / sh;
+    const dw = Math.max(1, Math.round(sw * scale)), dh = Math.max(1, Math.round(sh * scale)), pad = 16;
+    work.width = dw + pad * 2; work.height = dh + pad * 2;
+    const ctx = work.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, work.width, work.height);
+    ctx.drawImage(video, sx, sy, sw, sh, pad, pad, dw, dh);
+    const img = ctx.getImageData(pad, pad, dw, dh), d = img.data, raw = new Uint8ClampedArray(d), n = dw * dh;
+    const gray = new Uint8ClampedArray(n), hist = new Uint32Array(256), br = S.bright / 100, ct = S.contrast / 100;
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const g = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) * br;
+      gray[i] = (g - 128) * ct + 128; hist[gray[i]]++;
+    }
+    // في وضع الشاشة كاملة لا تصلح عتبة واحدة لكل المشهد، فنرسل صورة رمادية
+    const proc = full && S.proc === 'auto' ? 'gray' : S.proc;
+    let th = S.thr, invert = false;
+    if (proc !== 'white') {
+      th = otsu(hist, n);
+      let light = 0; for (let i = th + 1; i < 256; i++) light += hist[i];
+      invert = light < n / 2;
+    }
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      let v;
+      if (proc === 'white') v = gray[i] > th ? 0 : 255;
+      else if (proc === 'gray') v = invert ? 255 - gray[i] : gray[i];
+      else v = (gray[i] > th) !== invert ? 255 : 0;
+      d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+    }
+    ctx.putImageData(img, pad, pad);
+    if (!preview.hidden && !$('settings').hidden) { preview.width = work.width; preview.height = work.height; preview.getContext('2d').drawImage(work, 0, 0); }
+    const toScreen = b => ({ x: offX + (sx + (b.x0 - pad) / scale) * s, y: offY + (sy + (b.y0 - pad) / scale) * s,
+      w: (b.x1 - b.x0) / scale * s, h: (b.y1 - b.y0) / scale * s });
+    // لون خلفية النص الأصلي: الوسيط لنقاط على حافة مستطيل النص
+    const colorAt = b => {
+      const pts = [[], [], []];
+      for (let i = 0; i <= 20; i++) {
+        const fx = b.x0 + (b.x1 - b.x0) * i / 20 - pad;
+        for (const fy of [b.y0 - 3 - pad, b.y1 + 3 - pad]) {
+          const p = (clamp(Math.round(fy), 0, dh - 1) * dw + clamp(Math.round(fx), 0, dw - 1)) * 4;
+          for (let c = 0; c < 3; c++) pts[c].push(raw[p + c]);
+        }
+      }
+      return pts.map(a => a.sort((x, y) => x - y)[a.length >> 1]);
+    };
+    return { toScreen, colorAt };
+  }
+
+  /* ───── محرك القراءة ───── */
+  function loadScript(url) {
+    return new Promise((res, rej) => {
+      const el = document.createElement('script');
+      const fail = () => { clearTimeout(t); el.remove(); rej(new Error('script load failed')); };
+      const t = setTimeout(fail, 20000);
+      el.src = url; el.crossOrigin = 'anonymous';
+      el.onload = () => { clearTimeout(t); window.Tesseract ? res() : fail(); };
+      el.onerror = fail; document.head.appendChild(el);
+    });
+  }
+  function ensureLibrary() {
+    if (window.Tesseract) return Promise.resolve();
+    if (!scriptPromise) scriptPromise = (async () => {
+      for (const url of CFG.tesseractUrls) { try { await loadScript(url); return; } catch (e) {} }
+      throw new Error('library unavailable');
+    })().finally(() => { scriptPromise = null; });
+    return scriptPromise;
+  }
+  async function getWorker() {
+    if (worker) return worker;
+    if (!workerPromise) workerPromise = (async () => {
+      setStatus('warn', 'تحميل اللغة');
+      const lang = S.lang;
+      await ensureLibrary();
+      let abandoned = false;
+      const creating = (async () => {
+        const w = await Tesseract.createWorker(lang, 1, { errorHandler: () => {} });
+        if (abandoned) { await w.terminate(); throw new Error('abandoned'); }
+        return w;
+      })();
+      try { worker = await withTimeout(creating, CFG.workerTimeout, 'worker'); }
+      catch (e) { abandoned = true; throw e; }
+      scanCount = 0; workerLang = lang; workerPsm = '';
+      return worker;
+    })().finally(() => { workerPromise = null; });
+    return workerPromise;
+  }
+  async function destroyWorker() {
+    const w = worker; worker = null; scanCount = 0; work.width = work.height = 0;
+    if (w) { try { await withTimeout(Promise.resolve(w.terminate()), 3000, 'terminate'); } catch (e) {} }
+  }
+
+  /* ───── تنظيف النص وتجميعه ───── */
+  const NO_SPACE = /([　-ヿ㐀-鿿＀-￯฀-๿])\s+(?=[　-ヿ㐀-鿿＀-￯฀-๿])/g;
+  const isDense = () => /^(jpn|chi_|kor|tha)/.test(S.lang);
+  function cleanLine(text) {
+    const line = String(text).replace(/\|/g, S.lang === 'eng' ? 'I' : ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+      .replace(/[^\p{L}\p{M}\p{N}\p{P}$%+ ‌]/gu, ' ').replace(/\s+/g, ' ').replace(NO_SPACE, '$1').trim();
+    const letters = (line.match(/\p{L}/gu) || []).length, solid = line.replace(/[\s\p{M}]/gu, '').length;
+    if (letters < (isDense() ? 2 : 3) || letters / solid < 0.6) return '';
+    if (S.lang === 'eng' && !(/[A-Za-z]{2,}/.test(line) && /[aeiouy]/i.test(line))) return '';
+    return line;
+  }
+  // يجمع الأسطر المتجاورة في جملة واحدة حتى تكون الترجمة مفهومة
+  function toBlocks(data) {
+    const lines = (data.lines || []).filter(l => l.confidence >= CFG.minConfidence && l.bbox)
+      .map(l => ({ text: cleanLine(l.text), box: { ...l.bbox } })).filter(l => l.text).sort((a, b) => a.box.y0 - b.box.y0);
+    const blocks = [], joiner = /^(jpn|chi_|tha)/.test(S.lang) ? '' : ' ';
+    for (const l of lines) {
+      const h = l.box.y1 - l.box.y0;
+      const prev = blocks.find(b => l.box.y0 - b.box.y1 < h * .9 && l.box.x0 < b.box.x1 && l.box.x1 > b.box.x0 && Math.abs(h - b.lineH) < b.lineH * .5);
+      if (prev) {
+        prev.text += joiner + l.text; prev.count++;
+        prev.box = { x0: Math.min(prev.box.x0, l.box.x0), y0: Math.min(prev.box.y0, l.box.y0), x1: Math.max(prev.box.x1, l.box.x1), y1: Math.max(prev.box.y1, l.box.y1) };
+      } else blocks.push({ text: l.text, box: l.box, lineH: h, count: 1 });
+    }
+    return blocks.sort((a, b) => b.text.length - a.text.length).slice(0, 6).sort((a, b) => a.box.y0 - b.box.y0);
+  }
+  const normalize = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  function similarity(a, b) {
+    if (a === b) return 1;
+    if (!a || !b) return 0;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i), cur = new Array(b.length + 1);
+    for (let i = 1; i <= a.length; i++) {
+      cur[0] = i;
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      [prev, cur] = [cur, prev];
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length);
+  }
+
+  /* ───── الترجمة والعرض ───── */
+  async function fetchTranslation(text) {
+    const sl = LANGS.find(l => l[0] === S.lang)[1], ck = sl + '|' + text;
+    if (cache.has(ck)) return cache.get(ck);
+    const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), CFG.translateTimeout);
+    try {
+      const res = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + sl + '&tl=ar&dt=t&q=' + encodeURIComponent(text), { signal: ctrl.signal, referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const out = ((await res.json())[0] || []).map(p => p[0] || '').join('').trim();
+      if (!out) throw new Error('empty');
+      cache.set(ck, out); if (cache.size > 300) cache.delete(cache.keys().next().value);
+      return out;
+    } finally { clearTimeout(t); }
+  }
+  function clearResults() { trSeq++; lastKey = ''; shown = []; overlay.textContent = ''; }
+  function render() {
+    overlay.textContent = '';
+    if (S.view !== 'image') return;
+    const W = app.clientWidth, H = app.clientHeight;
+    for (const b of shown) {
+      const el = document.createElement('div'), r = b.rect, c = b.color;
+      el.className = 'ar'; el.textContent = b.ar;
+      const light = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2] > 140;
+      el.style.background = 'rgba(' + c.join(',') + ',' + S.opacity / 100 + ')';
+      el.style.color = light ? '#14040b' : '#fff';
+      el.style.textShadow = light ? '0 0 3px #fff' : '0 1px 3px #000';
+      const width = clamp(r.w + 20, Math.min(220, W - 12), W - 12);
+      el.style.width = width + 'px'; el.style.minHeight = r.h + 8 + 'px';
+      overlay.appendChild(el);
+      let size = S.font; el.style.fontSize = size + 'px';
+      const maxH = Math.max(r.h + 8, r.h / b.count * (b.count + 1.4));
+      while (size > 15 && el.offsetHeight > maxH) el.style.fontSize = --size + 'px';
+      el.style.left = clamp(r.x + r.w / 2 - width / 2, 6, W - width - 6) + 'px';
+      el.style.top = clamp(r.y + r.h / 2 - el.offsetHeight / 2, 6, Math.max(6, H - el.offsetHeight - 6)) + 'px';
+    }
+  }
+  async function showBlocks(blocks, seq) {
+    const results = await Promise.allSettled(blocks.map(b => fetchTranslation(b.text)));
+    if (seq !== trSeq) return;
+    const done = blocks.map((b, i) => results[i].status === 'fulfilled' ? { ...b, ar: results[i].value } : null).filter(Boolean);
+    if (done.length < blocks.length) { lastKey = ''; retryAt = Date.now() + CFG.retry; setStatus('warn', 'الشبكة ضعيفة'); }
+    if (!done.length) return;
+    shown = done; render();
+    const ar = done.map(b => b.ar).join('\n'), src = done.map(b => b.text).join('\n');
+    $('arabic').textContent = done.map(b => b.ar).join(' '); $('english').textContent = done.map(b => b.text).join(' ');
+    if (done.length === blocks.length) { setStatus('done', 'تُرجم'); addHistory(src, ar); speak(ar); }
+  }
+
+  /* ───── السجل والصوت ───── */
+  function addHistory(o, a) {
+    if (log.length && similarity(normalize(log[0].o), normalize(o)) > CFG.similarity) return;
+    log.unshift({ o, a, t: Date.now() }); log = log.slice(0, 200); write('firon.history', log);
+    if (!$('history').hidden) renderHistory();
+  }
+  function renderHistory() {
+    const list = $('list'); list.textContent = '';
+    if (!log.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'لا توجد ترجمات بعد، ابدأ البث لتظهر هنا'; list.appendChild(p); return; }
+    for (const h of log) {
+      const item = document.createElement('article'); item.className = 'item';
+      for (const [tag, text] of [['b', h.a], ['span', h.o], ['small', new Date(h.t).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })]]) {
+        const el = document.createElement(tag); el.textContent = text; item.appendChild(el);
+      }
+      list.appendChild(item);
+    }
+  }
+  const historyText = () => log.slice().reverse().map(h => h.o + '\n' + h.a).join('\n\n');
+  function copyText(text) {
+    if (window.FironNative) { FironNative.copy(text); toast('تم النسخ'); return; }
+    if (!navigator.clipboard) { toast('النسخ غير مدعوم هنا'); return; }
+    navigator.clipboard.writeText(text).then(() => toast('تم النسخ')).catch(() => toast('تعذر النسخ'));
+  }
+  const canSpeak = () => !!(window.FironNative || window.speechSynthesis);
+  function speak(text) {
+    if (!S.speak) return;
+    if (window.FironNative) FironNative.speak(text);
+    else if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ar'; speechSynthesis.speak(u); }
+  }
+  function hush() { if (window.FironNative) FironNative.stopSpeaking(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+
+  /* ───── الحلقة التلقائية ───── */
+  function stopLoop() { loopGen++; clearTimeout(loopTimer); }
+  function startLoop(delay = 0) { stopLoop(); const gen = loopGen; loopTimer = setTimeout(() => tick(gen), delay); }
+  async function tick(gen) {
+    if (gen !== loopGen || !active()) return;
+    const started = performance.now(); let delay = S.speed; lastTickAt = Date.now();
+    try {
+      if (scanning || !stream || drag || Date.now() < retryAt) delay = 300;
+      else {
+        scanning = true;
+        try { await scanOnce(gen); } finally { scanning = false; }
+        delay = Math.max(100, S.speed - (performance.now() - started));
+      }
+    } catch (e) { console.warn('scan error', e); setStatus('warn', 'استعادة تلقائية'); await destroyWorker(); delay = CFG.retry; }
+    if (gen === loopGen && active()) loopTimer = setTimeout(() => tick(gen), delay);
+  }
+  async function scanOnce(gen) {
+    if (scanCount >= CFG.recycleEvery || (worker && workerLang !== S.lang)) await destroyWorker();
+    const w = await getWorker();
+    if (gen !== loopGen || workerLang !== S.lang) return;
+    const psm = S.region === 'full' ? '3' : '6';
+    if (psm !== workerPsm) { await withTimeout(w.setParameters({ tessedit_pageseg_mode: psm, user_defined_dpi: '150' }), 5000, 'params'); workerPsm = psm; }
+    if (gen !== loopGen) return;
+    const shot = grabFrame();
+    if (!shot) { setStatus('warn', 'بانتظار الصورة'); return; }
+    setStatus('read', 'يقرأ');
+    const { data } = await withTimeout(w.recognize(work), CFG.ocrTimeout, 'ocr');
+    scanCount++;
+    if (gen !== loopGen || workerLang !== S.lang) return;
+    setStatus('run', 'البث يعمل');
+    const blocks = toBlocks(data).map(b => ({ text: b.text, count: b.count, rect: shot.toScreen(b.box), color: shot.colorAt(b.box) }));
+    const key = normalize(blocks.map(b => b.text).join(''));
+    if (key.length < (isDense() ? 2 : 3)) {
+      if (++emptyReads >= 2 && shown.length) clearResults();
+      return;
+    }
+    emptyReads = 0;
+    if (similarity(key, lastKey) > CFG.similarity) {
+      // النص نفسه: نحرك الترجمة معه فقط إذا تغير موضعه بوضوح
+      let moved = false;
+      for (const old of shown) {
+        const now = blocks.find(b => similarity(normalize(b.text), normalize(old.text)) > CFG.similarity);
+        if (now && Math.hypot(now.rect.x - old.rect.x, now.rect.y - old.rect.y) > 14) { old.rect = now.rect; old.color = now.color; moved = true; }
+      }
+      if (moved) render();
+      return;
+    }
+    lastKey = key;
+    showBlocks(blocks, ++trSeq);
+  }
+
+  /* ───── البث ───── */
+  function setFrozen(v) {
+    frozen = v; $('freezeBtn').classList.toggle('on', v);
+    $('freezeBtn').querySelector('span').textContent = v ? 'استئناف' : 'تجميد';
+  }
+  function startLive() {
+    if (running) return;
+    running = true; startedAt = Date.now(); emptyReads = 0; retryAt = 0; clearResults();
+    $('home').hidden = true; $('live').hidden = false; closeSheets();
+    playMedia(); requestWakeLock(); startCamera(); updateTimer();
+  }
+  function stopLive() {
+    running = false; stopLoop(); clearTimeout(cameraTimer); stopCamera(); setFrozen(false); clearResults(); hush(); notice(''); closeSheets();
+    keepAudio.pause(); keepVideo.pause();
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    document.body.classList.remove('clean'); $('live').hidden = true; $('home').hidden = false;
+    $('arabic').textContent = 'وجّه الكاميرا نحو النص'; $('english').textContent = '';
+    destroyWorker();
+  }
+  function updateTimer() {
+    if (!running) return;
+    const s = Math.floor((Date.now() - startedAt) / 1000), p = n => String(n).padStart(2, '0');
+    $('timer').textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
+  }
+  function heartbeat() {
+    if (!running || document.visibilityState !== 'visible') return;
+    playMedia(); requestWakeLock();
+    if (frozen) return;
+    const now = Date.now(), track = stream && stream.getVideoTracks()[0];
+    if (!track || track.readyState === 'ended') { startCamera(); return; }
+    mutedSince = track.muted ? mutedSince || now : 0;
+    videoStallSince = video.currentTime === lastVideoTime ? videoStallSince || now : 0;
+    lastVideoTime = video.currentTime;
+    if ((mutedSince && now - mutedSince > 4000) || (videoStallSince && now - videoStallSince > 6000)) { startCamera(); return; }
+    if (!scanning && !workerPromise && now - lastTickAt > 8000) startLoop(0);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') { stopLoop(); hush(); return; }
+    if (!running) return;
+    setFrozen(false); requestWakeLock(); playMedia();
+    const track = stream && stream.getVideoTracks()[0];
+    if (!track || track.readyState === 'ended') startCamera(); else startLoop(400);
+  });
+  window.addEventListener('online', () => { retryAt = 0; lastKey = ''; if (active()) startLoop(0); });
+  window.addEventListener('offline', () => setStatus('warn', 'لا يوجد إنترنت'));
+  window.addEventListener('resize', () => { clearResults(); });
+  window.addEventListener('unhandledrejection', e => { e.preventDefault(); console.warn(e.reason); });
+
+  /* ───── الواجهة ───── */
+  function closeSheets() { $('settings').hidden = $('history').hidden = true; }
+  function openSheet(id) { const was = $(id).hidden; closeSheets(); $(id).hidden = !was; if (id === 'history') renderHistory(); }
+  function applyUI() {
+    drawBox();
+    frame.classList.toggle('locked', S.locked); frame.hidden = S.region === 'full';
+    $('lockBtn').classList.toggle('on', S.locked); $('speakBtn').classList.toggle('on', S.speak);
+    $('subs').hidden = S.view !== 'bar'; $('subs').classList.toggle('up', S.subsUp);
+    $('modeBtn').querySelector('span').textContent = S.view === 'image' ? 'على الصورة' : 'شريط';
+    $('arabic').style.fontSize = S.font + 'px'; $('english').hidden = !S.showEn;
+    document.documentElement.style.setProperty('--tr-font', '"' + S.family + '"');
+    for (const k of ['lang', 'region', 'speed', 'family', 'font', 'opacity', 'bright', 'contrast', 'proc', 'thr']) $(k).value = String(S[k]);
+    for (const k of ['showEn', 'subsUp', 'autoStart']) $(k).checked = S[k];
+    $('fontOut').textContent = S.font; $('opacityOut').textContent = S.opacity + '%'; $('thrOut').textContent = S.thr;
+    $('brightOut').textContent = S.bright + '%'; $('contrastOut').textContent = S.contrast + '%'; $('zoomOut').textContent = (+S.zoom).toFixed(1) + 'x';
+    $('thrRow').hidden = S.proc !== 'white';
+    $('langName').textContent = LANGS.find(l => l[0] === S.lang)[2];
+    video.style.filter = 'brightness(' + S.bright / 100 + ') contrast(' + S.contrast / 100 + ')';
+    render(); save();
+  }
+  const on = (id, fn) => $(id).addEventListener('click', fn);
+  for (const [code, , name] of LANGS) $('lang').add(new Option(name, code));
+  $('zoom').value = S.zoom;
+  on('startBtn', startLive); on('camBtn', stopLive);
+  on('lockBtn', () => { if (S.region === 'full') return toast('القراءة الآن على الشاشة كاملة'); S.locked = !S.locked; drag = null; applyUI(); toast(S.locked ? 'تم قفل الإطار' : 'الإطار قابل للتحريك'); });
+  on('speakBtn', () => {
+    if (!canSpeak()) return toast('الصوت غير مدعوم على هذا الجهاز');
+    S.speak = !S.speak; applyUI(); toast(S.speak ? 'القراءة الصوتية مفعلة' : 'تم إيقاف الصوت');
+    if (S.speak) speak('تم تفعيل القراءة الصوتية'); else hush();
+  });
+  on('biggerBtn', () => { S.font = Math.min(48, S.font + 2); applyUI(); });
+  on('smallerBtn', () => { S.font = Math.max(16, S.font - 2); applyUI(); });
+  on('hideBtn', () => { closeSheets(); document.body.classList.add('clean'); });
+  on('restore', () => document.body.classList.remove('clean'));
+  on('modeBtn', () => { S.view = S.view === 'image' ? 'bar' : 'image'; applyUI(); });
+  on('freezeBtn', () => {
+    if (!stream) return;
+    setFrozen(!frozen);
+    if (frozen) { stopLoop(); video.pause(); setStatus('warn', 'الصورة مجمدة'); }
+    else { video.play().catch(() => {}); videoStallSince = 0; lastVideoTime = -1; lastKey = ''; setStatus('run', 'البث يعمل'); startLoop(200); }
+  });
+  on('settingsBtn', () => openSheet('settings')); on('homeSettings', () => openSheet('settings')); on('homeLang', () => openSheet('settings'));
+  on('historyBtn', () => openSheet('history')); on('homeHistory', () => openSheet('history'));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+  on('copyBtn', () => log.length ? copyText(historyText()) : toast('السجل فارغ'));
+  on('shareBtn', () => {
+    if (!log.length) return toast('السجل فارغ');
+    const text = historyText();
+    if (window.FironNative) FironNative.share(text);
+    else if (navigator.share) navigator.share({ text }).catch(() => {});
+    else copyText(text);
+  });
+  let clearArmed = 0;
+  on('clearBtn', () => {
+    if (Date.now() - clearArmed > 3000) { clearArmed = Date.now(); return toast('اضغط مرة ثانية لتأكيد المسح'); }
+    clearArmed = 0; log = []; write('firon.history', log); renderHistory();
+  });
+  on('previewBtn', () => { preview.hidden = !preview.hidden; if (!preview.hidden && !running) toast('تظهر المعاينة أثناء البث'); });
+  on('resetBtn', () => { S.box = { ...BOX }; S.locked = false; clearResults(); applyUI(); });
+  on('notice', () => { clearTimeout(cameraTimer); startCamera(); });
+  for (const k of ['font', 'opacity', 'bright', 'contrast', 'thr']) $(k).addEventListener('input', e => { S[k] = +e.target.value; applyUI(); });
+  for (const k of ['family', 'proc', 'speed', 'region', 'lang']) $(k).addEventListener('change', e => {
+    S[k] = k === 'speed' ? +e.target.value : e.target.value;
+    if (k === 'lang' || k === 'region') { clearResults(); $('arabic').textContent = 'وجّه الكاميرا نحو النص'; $('english').textContent = ''; }
+    applyUI(); if (active() && stream) startLoop(0);
+  });
+  for (const k of ['showEn', 'subsUp', 'autoStart']) $(k).addEventListener('change', e => { S[k] = e.target.checked; applyUI(); });
+  $('zoom').addEventListener('input', () => { applyZoom(); save(); });
+  document.addEventListener('pointerup', () => playMedia(), { passive: true, capture: true });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  if (navigator.getBattery) navigator.getBattery().then(b => {
+    const show = () => { $('battery').textContent = (b.charging ? '⚡' : '') + Math.round(b.level * 100) + '%'; };
+    let warned = false;
+    b.addEventListener('chargingchange', show);
+    b.addEventListener('levelchange', () => { show(); if (!warned && !b.charging && b.level <= .2) { warned = true; toast('البطارية منخفضة، وصّل الشاحن'); } });
+    show();
+  }).catch(() => {});
+
+  keepAudio.src = silentWavUrl(); paintKeepCanvas();
+  if (keepCanvas.captureStream) { try { keepVideo.srcObject = keepCanvas.captureStream(1); } catch (e) {} }
+  setInterval(paintKeepCanvas, 1000);
+  setInterval(updateTimer, 1000);
+  setInterval(heartbeat, 2000);
+  applyUI();
+  ensureLibrary().catch(() => {});
+  if (S.autoStart) startLive();
+})();
+</script>
+</body>
+</html>
